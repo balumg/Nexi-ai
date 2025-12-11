@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexi AI Chat with OpenAI API Stand-in 🤖</title>
+<link href="fonts.googleapis.com" rel="stylesheet">
+<style>
+  :root {
+      --bg-dark: #121212; --card-dark: #1e1e1e; --text-dark: #ffffff;
+      --user-color: #4da6ff; --ai-color: #ff9800; --btn-bg-dark: #007bff; --btn-hover-dark: #0056b3;
+      --bg-light: #f0f0f0; --card-light: #ffffff; --text-light: #000000;
+      --btn-bg-light: #6c757d; --btn-hover-light: #5a6268;
+      --system-color: #6c757d; /* Gray for system updates */
+  }
+  body {
+    background: var(--bg-dark); color: var(--text-dark); font-family: 'Roboto Mono', monospace;
+    padding: 20px; margin: 0; transition: background 0.4s, color 0.4s; display: flex; flex-direction: column; height: 100vh;
+  }
+  body.light { background: var(--bg-light); color: var(--text-light); }
+  .container { max-width: 800px; width: 100%; margin: auto; display: flex; flex-direction: column; flex-grow: 1; }
+  h1 { text-align: center; margin-bottom: 20px; color: var(--ai-color); }
+  #chat-container { background: var(--card-dark); border-radius: 10px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); display: flex; flex-direction: column; flex-grow: 1; overflow: hidden; }
+  body.light #chat-container { background: var(--card-light); box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); }
+  #chat { padding: 15px; overflow-y: auto; flex-grow: 1; display: flex; flex-direction: column; gap: 10px; }
+  .message { padding: 10px 15px; border-radius: 15px; max-width: 80%; word-wrap: break-word; line-height: 1.4; }
+  .user-message { align-self: flex-end; background-color: var(--user-color); color: white; }
+  .ai-message { align-self: flex-start; background-color: var(--ai-color); color: black; }
+  .system-message { align-self: flex-start; background-color: var(--system-color); color: white; font-size: 0.8em; padding: 5px 10px; opacity: 0.7; }
+  .input-area { display: flex; padding: 15px; border-top: 1px solid #444; gap: 10px; }
+  body.light .input-area { border-top: 1px solid #ddd; }
+  #input { flex-grow: 1; padding: 12px; border: none; border-radius: 20px; background-color: #333; color: white; font-family: inherit; outline: none; }
+  body.light #input { background-color: #eee; color: black; }
+  button { padding: 10px 15px; border: none; border-radius: 20px; cursor: pointer; font-weight: bold; transition: background-color 0.3s; }
+  #send { background-color: var(--btn-bg-dark); color: white; }
+  #send:hover { background-color: var(--btn-hover-dark); }
+  #toggle { background-color: transparent; border: 1px solid var(--text-dark); color: var(--text-dark); font-size: 14px; margin-bottom: 15px; align-self: center; width: auto; padding: 8px 16px; }
+  body.light #toggle { border-color: var(--text-light); color: var(--text-light); }
+  #toggle:hover { opacity: 0.8; }
+</style>
+</head>
+<body>
+<div class="container">
+    <button id="toggle">Toggle Dark/Light Mode</button>
+    <h1>Nexi AI Chat 🤖</h1>
+    <div id="chat-container">
+        <div id="chat"></div>
+        <div class="input-area">
+            <input type="text" id="input" placeholder="Ask me anything..."/>
+            <button id="send">Send</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const chat = document.getElementById('chat');
+const input = document.getElementById('input');
+const send = document.getElementById('send');
+const toggle = document.getElementById('toggle');
+
+let conversation = [];
+
+// *** API KEY MANAGEMENT CONCEPT ***
+// This key is visible to the user and is NOT secure if used here in real code.
+// It must live on a secure BACKEND SERVER.
+const OPENAI_API_KEY_STANDIN = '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'; 
+
+function normalize(input) {
+  return input.toLowerCase().trim().replace(/\s+/g, ' ');
+}
+
+// Function to call the simulated OpenAI backend
+async function callOpenAIBackend(query) {
+    appendMessage('System', `Contacting backend server with query: "${query}"...`);
+
+    // ----------------------------------------------------------------------
+    // REAL WORLD EXAMPLE (Uses `fetch` to talk to your Node.js/Python server):
+    /*
+    try {
+        const response = await fetch('/api/openai-chat', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ prompt: query }),
+        });
+
+        if (!response.ok) {
+            throw new Error('Backend server error or API key issue.');
+        }
+
+        const data = await response.json();
+        return data.answer; // Assuming your backend sends back { answer: "..." }
+
+    } catch (error) {
+        console.error("Fetch error:", error);
+        return "Sorry, the AI backend is currently offline or misconfigured.";
+    }
+    */
+    // ----------------------------------------------------------------------
+
+    // Current SIMULATION:
+    await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate network delay
+    if (query.toLowerCase().includes("weather")) {
+        return "I can't check the *actual* weather because I'm not connected to an API, but it's probably sunny in Jacksonville, FL.";
+    }
+    return `The AI responded to "${query}". To use a real OpenAI API, you need a secure backend server to use key: ${OPENAI_API_KEY_STANDIN.substring(0, 10)}...`;
+}
+
+// getResponse now uses the async API function
+async function getResponse(rawInput) {
+    // We skip the simple keyword matching to demonstrate direct AI calling
+    const answer = await callOpenAIBackend(rawInput);
+    return answer;
+}
+
+function appendMessage(role, message) {
+  conversation.push({role, content: message});
+  const div = document.createElement('div');
+  // Use innerHTML to allow for potential links or formatting if you extend the app
+  div.innerHTML = `<strong>${role}:</strong> ${message}`; 
+  div.className = `message ${role.toLowerCase()}-message`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+send.addEventListener('click', sendQuestion);
+input.addEventListener('keypress', e => { if (e.key === 'Enter') sendQuestion(); });
+
+async function sendQuestion() { // Mark as async
+  const question = input.value.trim();
+  if (!question) return;
+  appendMessage('User', question);
+  input.value = '';
+  
+  // Await the response from the API function
+  const answer = await getResponse(question);
+  
+  // Display the final AI answer
+  appendMessage('AI', answer);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    appendMessage('AI', "Hello! I am ready to chat. I am configured for an OpenAI API hook, try asking something simple.");
+});
+
+toggle.addEventListener('click', () => {
+  document.body.classList.toggle('light');
+});
+</script>
+</body>
+</html>
